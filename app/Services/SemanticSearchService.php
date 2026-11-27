@@ -9,16 +9,33 @@ use Laravel\Ai\Embeddings;
 
 class SemanticSearchService
 {
+    protected AiProviderService $aiProvider;
+
+    public function __construct(AiProviderService $aiProvider)
+    {
+        $this->aiProvider = $aiProvider;
+    }
+
     public function search(string $query): Collection
     {
         $cleanedQuery = $this->cleanQuery($query);
         $keywords = $this->extractKeywords($cleanedQuery);
 
-        $response = Embeddings::for([$cleanedQuery])
-            ->withProviderOptions([
+        $provider = $this->aiProvider->make();
+
+        // taskType dan title hanya valid untuk Gemini
+        // Kita cek driver provider; jika bukan openai-compatible (yaitu Gemini), jangan kirim taskType/title
+        $providerOptions = [];
+        $driver = $provider->driver();
+        if (! str_contains($driver, 'openai-compatible')) {
+            $providerOptions = [
                 'taskType' => 'RETRIEVAL_QUERY',
-            ])
-            ->generate();
+            ];
+        }
+
+        $response = Embeddings::for([$cleanedQuery])
+            ->withProviderOptions($providerOptions)
+            ->generate($provider);
 
         $vector = $response->embeddings[0];
 

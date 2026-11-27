@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AiSettingController;
 use App\Http\Controllers\Api\AuthenticationController;
 use App\Http\Controllers\Api\EmbeddingController;
 use App\Http\Controllers\Api\KategoriController;
@@ -82,12 +83,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // super admin (kelola akun admin)
     Route::middleware('role:super_admin')->group(function () {
+        Route::get('/settings', [AiSettingController::class, 'show']);
+        Route::put('/settings', [AiSettingController::class, 'update']);
+        Route::post('/settings/test', [AiSettingController::class, 'test']);
+
+        
         Route::get('/admin', [AdminController::class, 'index']);
         Route::post('/admin', [AdminController::class, 'store']);
         Route::get('/admin/{id}', [AdminController::class, 'show']);
         Route::put('/admin/{id}', [AdminController::class, 'update']);
         Route::patch('/admin/{id}/toggle-status', [AdminController::class, 'toggleStatus']);
         Route::delete('/admin/{id}', [AdminController::class, 'destroy']);
+
+        
     });
 
 });
@@ -96,6 +104,13 @@ Route::post(
     '/embeddings/{id}',
     [EmbeddingController::class, 'generate']
 );
+
+// AI Settings (admin)
+// Route::middleware('auth:sanctum', 'role:super_admin, kepala_perpustakaan')->group(function () {
+//     Route::prefix('admin/ai-settings')->group(function () {
+       
+//     });
+// });
 
 Route::get('/kategori', [KategoriController::class, 'index']);
 Route::get('/program-studi', [ProgramStudiController::class, 'index']);
