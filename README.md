@@ -1,6 +1,6 @@
 # Smart Thesis Repository
 
-Repositori Karya Ilmiah Digital Berbasis Full-Stack (React & Laravel) dengan Mesin Pencari Cerdas AI Semantic Search & Vector Embedding.
+Repositori Karya Ilmiah Digital Berbasis Full-Stack (React & Laravel) dengan Mesin Pencari Cerdas AI Semantic Search & Vector Embedding menggunakan Official **Laravel AI SDK**.
 
 ---
 
@@ -8,7 +8,7 @@ Repositori Karya Ilmiah Digital Berbasis Full-Stack (React & Laravel) dengan Mes
 
 Smart Thesis Repository adalah platform repositori akademik digital modern yang dirancang untuk mempermudah pengelolaan, verifikasi, dan temu kembali karya ilmiah (skripsi) mahasiswa di perguruan tinggi.
 
-Platform ini memadukan arsitektur decoupled antarmuka pengguna **React (Single Page Application)** dengan backend **Laravel RESTful API**. Keunggulan utama sistem ini terletak pada penerapan **Google Gemini Vector Embedding** dan algoritma **Hybrid Semantic Search** (kombinasi *Dense Vector Retrieval* dan *Lexical Keyword Matching*). Mahasiswa dapat menelusuri katalog skripsi menggunakan bahasa alami deskriptif berdasarkan konteks permasalahan atau metode penelitian, melampaui batasan pencarian kata kunci konvensional (*exact keyword matching*).
+Platform ini memadukan arsitektur decoupled antarmuka pengguna **React (Single Page Application)** dengan backend **Laravel RESTful API**. Keunggulan utama sistem ini terletak pada penerapan **Laravel AI SDK** yang mendukung berbagai provider AI (OpenAI, Gemini, Ollama, dll.) melalui konfigurasi dinamis. Sistem menggunakan algoritma **Hybrid Semantic Search** (kombinasi *Dense Vector Retrieval* dan *Lexical Keyword Matching*) untuk memungkinkan pencarian karya ilmiah menggunakan bahasa alami deskriptif.
 
 ---
 
@@ -23,6 +23,7 @@ Platform ini memadukan arsitektur decoupled antarmuka pengguna **React (Single P
 - **AI Hybrid Semantic Search:** Mengubah abstrak dan topik skripsi menjadi representasi vektor berdimensi tinggi untuk dihitung nilai kedekatan maknanya menggunakan *Cosine Similarity* dan *Lexical Boost*.
 - **Alur Kerja Terpadu (Academic Workflow):** Mahasiswa mengunggah naskah PDF dan arsip source code ZIP/RAR dalam satu pintu. Status naskah (`menunggu`, `disetujui`, `ditolak`) terlacak secara transparan bersama catatan revisi.
 - **Otomasi Vektor AI:** Begitu Kepala Perpustakaan menyetujui naskah, backend secara otomatis membuat representasi vektor dokumen ke database tanpa proses sinkronisasi manual.
+- **Konfigurasi AI Fleksibel:** Administrator dapat mengatur provider AI, kunci API, dan model yang digunakan secara langsung melalui dashboard tanpa mengubah kode atau berkas lingkungan.
 - **Dashboard Analitik Interaktif:** Visualisasi data statistik naskah per tahun dan sebaran status verifikasi secara real-time.
 
 ---
@@ -38,11 +39,11 @@ Platform ini memadukan arsitektur decoupled antarmuka pengguna **React (Single P
 - **Routing:** React Router DOM dengan komponen pelindung rute peran pengguna
 
 ### Backend (Laravel REST API)
-- **Framework Utama:** Laravel 12/13, PHP 8.3+
+- **Framework Utama:** Laravel 13, PHP 8.3+
 - **Arsitektur:** RESTful API, Service Layer Pattern, Form Request Validation, Eloquent API Resources
 - **Autentikasi & Keamanan:** Laravel Sanctum (Bearer Token) dengan Role-Based Access Control (RBAC)
-- **Kecerdasan Buatan (AI Engine):** Google Gemini Embedding API via paket `laravel/ai`
-- **Basis Data:** MySQL / PostgreSQL
+- **Official AI SDK:** `laravel/ai` untuk integrasi provider AI yang modular
+- **Basis Data:** MySQL / PostgreSQL / SQLite
 - **Testing & Standarisasi Kode:** Pest PHP untuk pengujian otomatis dan Laravel Pint untuk penegakan standar PSR-12
 
 ---
@@ -64,85 +65,65 @@ Platform ini memadukan arsitektur decoupled antarmuka pengguna **React (Single P
 
 ### C. Super Administrator (`role: super_admin`)
 - **Hak Akses Seluruh Fitur Kepala Perpustakaan:** Mengelola repositori, verifikasi naskah, dan data mahasiswa.
+- **Pengaturan AI Sistem:** Mengonfigurasi Provider AI (Base URL, API Key), Model Teks, Model Embedding, dan Dimensi Vektor secara dinamis.
 - **Kelola Akun Administrator:** Hak eksklusif untuk menambah, mengubah, menonaktifkan, dan menghapus akun Kepala Perpustakaan.
 
 ---
 
 ## 5. Sorotan Rekayasa Teknis
 
+### Arsitektur AI Dinamis
+Sistem menggunakan `AiProviderService` untuk membangun instance provider AI secara real-time berdasarkan pengaturan yang tersimpan di database:
+- **Modularitas:** Mendukung provider OpenAI-compatible (seperti Local LLM, vLLM) serta provider native seperti Google Gemini.
+- **Keamanan:** API Key disimpan secara terenkripsi di database menggunakan Laravel Eloquent Encryption.
+- **Uji Koneksi:** Dilengkapi fitur *Connection Test* untuk memastikan konfigurasi AI berjalan dengan benar sebelum digunakan.
+
 ### Mesin Pencarian Semantik Campuran (Hybrid Search Engine)
 Sistem pencarian pada `SemanticSearchService` menerapkan pendekatan hibrida:
-- **Pembersihan Bahasa Percakapan:** Menghapus kalimat pengantar bahasa Indonesia (seperti *"tolong carikan skripsi tentang"* atau *"lihat jurnal mengenai"*) menggunakan ekspresi reguler agar vektor kueri terfokus pada topik inti.
-- **Stopwords Removal:** Mengekstrak kata kunci penting tanpa terdistraksi kata hubung umum.
-- **Generasi Vektor Gemini:** Mengonversi teks kueri menjadi vektor float berdimensi tinggi menggunakan opsi `RETRIEVAL_QUERY`.
-- **Kalkulasi Cosine Similarity:** Menghitung sudut kosinus kedekatan antara vektor kueri dengan vektor skripsi yang ada di database.
-- **Lexical Keyword Boost:** Memberikan skor bonus ($+0.06$ hingga $+0.12$) apabila kata kunci kueri cocok secara harfiah pada judul, kategori, atau abstrak skripsi.
-- **Penyaringan Dinamis:** Memangkas hasil di bawah ambang batas kemiripan ($0.60$) dan membatasi selisih jarak relatif terhadap skor tertinggi.
+- **Pembersihan Bahasa Percakapan:** Menghapus kalimat pengantar bahasa Indonesia (seperti *"tolong carikan skripsi tentang"*) menggunakan regex agar vektor kueri terfokus pada topik inti.
+- **Generasi Vektor Modular:** Mengonversi teks menjadi vektor menggunakan model embedding yang dikonfigurasi. Mendukung parameter khusus seperti `taskType` untuk Google Gemini.
+- **Kalkulasi Cosine Similarity:** Menghitung skor kedekatan antara vektor kueri dengan vektor skripsi.
+- **Lexical Keyword Boost:** Memberikan skor bonus ($+0.06$ hingga $+0.12$) apabila kata kunci kueri cocok secara harfiah pada judul atau abstrak skripsi.
+- **Penyaringan Dinamis:** Memangkas hasil di bawah ambang batas kemiripan ($0.60$) dan melakukan *ranking* berdasarkan skor tertinggi.
 
 ### Pipeline Otomasi Verifikasi
 - Persetujuan skripsi dibungkus dalam transaksi database atomik (`DB::transaction`).
-- Begitu naskah disetujui, sistem mengeksekusi `EmbeddingService::generate()` untuk menyusun metadata (judul, kategori, prodi, kata kunci, abstrak) dan menyimpannya ke tabel embeddings secara real-time.
-
-### Keamanan & Revokasi Token Instan
-- Menggunakan Laravel Sanctum dengan proteksi `RoleMiddleware`.
-- Saat akun pengguna dinonaktifkan (`is_active = false`), sistem secara langsung mencabut seluruh personal access token pengguna tersebut.
-- Interceptor Axios pada sisi klien mendeteksi status `401 Unauthorized` atau pesan akun nonaktif untuk segera membersihkan penyimpanan lokal dan mengarahkan kembali ke halaman login.
+- Begitu naskah disetujui, sistem mengeksekusi `EmbeddingService::generate()` untuk menyusun metadata (judul, kategori, prodi, kata kunci, abstrak) dan menyimpannya ke tabel embeddings secara otomatis.
 
 ---
 
 ## 6. Daftar Endpoint RESTful API
 
 ### Autentikasi & Profil
-- `POST /api/login` — Autentikasi pengguna & penerbitan Bearer Token (Publik)
-- `GET /api/logout` — Pencabutan token sesi aktif (Terautentikasi)
-- `GET /api/profil` — Mengambil data identitas pengguna aktif (Terautentikasi)
+- `POST /api/login` — Autentikasi pengguna & penerbitan Bearer Token
+- `GET /api/logout` — Pencabutan token sesi aktif
+- `GET /api/profil` — Mengambil data identitas pengguna aktif
 
-### Katalog Publik / Repositori
-- `GET /api/repository/skripsi` — Daftar skripsi berstatus disetujui dengan filter dan pencarian (Terautentikasi)
-- `GET /api/repository/skripsi/{id}` — Detail naskah skripsi beserta berkas lampiran (Terautentikasi)
-- `GET /api/kategori` — Daftar master kategori skripsi (Publik)
-- `GET /api/program-studi` — Daftar master program studi (Publik)
+### Pengaturan AI (Khusus `super_admin`)
+- `GET /api/settings` — Mengambil konfigurasi AI saat ini
+- `PUT /api/settings` — Memperbarui Base URL, API Key, dan Model AI
+- `POST /api/settings/test` — Menguji koneksi ke provider AI
 
-### Fitur Khusus Mahasiswa (`role: mahasiswa`)
+### Katalog & Repositori
+- `GET /api/repository/skripsi` — Daftar skripsi disetujui dengan filter & pencarian
+- `GET /api/repository/skripsi/{id}` — Detail naskah skripsi & lampiran
+- `GET /api/kategori` — Daftar master kategori skripsi
+- `GET /api/program-studi` — Daftar master program studi
+
+### Fitur Mahasiswa (`role: mahasiswa`)
 - `POST /api/search/semantic` — Pencarian cerdas berbasis AI Semantic Search
 - `GET /api/search-history` — Mengambil daftar riwayat pencarian
-- `DELETE /api/search-history/{id}` — Menghapus satu item riwayat pencarian
 - `DELETE /api/search-history/all` — Menghapus seluruh riwayat pencarian
-- `GET /api/my-skripsi` — Mengambil daftar skripsi milik mahasiswa
-- `POST /api/my-skripsi` — Mengunggah naskah skripsi baru beserta berkas PDF dan ZIP
-- `GET /api/my-skripsi/{id}` — Melihat detail skripsi milik sendiri
-- `PUT /api/my-skripsi/{id}` — Memperbarui data naskah atau mengganti berkas lampiran
-- `DELETE /api/my-skripsi/{id}` — Menghapus naskah skripsi
-- `GET /api/saved-skripsi` — Menampilkan daftar skripsi yang disimpan (bookmark)
-- `POST /api/saved-skripsi/{id}` — Menyimpan skripsi ke daftar bookmark
-- `DELETE /api/saved-skripsi/{id}` — Menghapus skripsi dari daftar bookmark
+- `GET /api/my-skripsi` — Kelola naskah skripsi milik sendiri (CRUD + Upload)
+- `GET /api/saved-skripsi` — Kelola daftar skripsi yang disimpan (bookmark)
 
-### Fitur Kepala Perpustakaan & Super Admin
-- `GET /api/statistik` — Mengambil data agregasi untuk grafik dan metrik dashboard
-- `GET /api/verifikasi/skripsi` — Menampilkan daftar antrean skripsi berstatus menunggu
-- `GET /api/verifikasi/skripsi/{id}` — Menampilkan detail naskah untuk ditinjau
-- `POST /api/verifikasi/skripsi/{id}/approve` — Menyetujui naskah & memicu pembuatan vektor AI
-- `POST /api/verifikasi/skripsi/{id}/reject` — Menolak naskah disertai catatan alasan
-- `GET /api/mahasiswa` — Mengambil daftar seluruh akun mahasiswa
-- `POST /api/mahasiswa` — Mendaftarkan akun mahasiswa baru
-- `GET /api/mahasiswa/{id}` — Melihat profil akun mahasiswa
-- `PUT /api/mahasiswa/{id}` — Memperbarui data akun mahasiswa
-- `PATCH /api/mahasiswa/{id}/toggle-status` — Mengaktifkan/menonaktifkan akun mahasiswa
-- `DELETE /api/mahasiswa/{id}` — Menghapus akun mahasiswa
-- `POST /api/kategori` — Menambah kategori baru
-- `PUT /api/kategori/{id}` — Memperbarui kategori
-- `DELETE /api/kategori/{id}` — Menghapus kategori
-- `POST /api/program-studi` — Menambah program studi baru
-- `PUT /api/program-studi/{id}` — Memperbarui program studi
-- `DELETE /api/program-studi/{id}` — Menghapus program studi
-
-### Fitur Khusus Super Admin (`role: super_admin`)
-- `GET /api/admin` — Menampilkan daftar seluruh akun admin/kepala perpustakaan
-- `POST /api/admin` — Menambahkan akun admin baru
-- `GET /api/admin/{id}` — Melihat detail akun admin
-- `PUT /api/admin/{id}` — Memperbarui profil akun admin
-- `PATCH /api/admin/{id}/toggle-status` — Mengaktifkan/menonaktifkan akun admin
-- `DELETE /api/admin/{id}` — Menghapus akun admin
+### Fitur Administrasi & Verifikasi
+- `GET /api/statistik` — Data agregasi dashboard
+- `GET /api/verifikasi/skripsi` — Antrean verifikasi naskah
+- `POST /api/verifikasi/skripsi/{id}/approve` — Setujui naskah & trigger AI Embedding
+- `POST /api/verifikasi/skripsi/{id}/reject` — Tolak naskah dengan catatan
+- `GET /api/mahasiswa` — Manajemen akun mahasiswa (CRUD + Toggle Status)
+- `GET /api/admin` — Manajemen akun administrator (Khusus `super_admin`)
 
 ---
 
@@ -150,84 +131,49 @@ Sistem pencarian pada `SemanticSearchService` menerapkan pendekatan hibrida:
 
 Seluruh akun di bawah ini menggunakan kata sandi bawaan: `password`
 
-- **Super Administrator:** `super.admin@universitas.ac.id` (Akses penuh termasuk kelola akun admin)
-- **Kepala Perpustakaan:** `kepala.perpus@universitas.ac.id` (Verifikasi naskah, statistik, kelola mahasiswa & master data)
-- **Mahasiswa 1 (Teknik Informatika):** `ahmad.fauzi@mahasiswa.ac.id` (NIM: `210101001`)
-- **Mahasiswa 2 (Sistem Informasi):** `siti.nurhaliza@mahasiswa.ac.id` (NIM: `210201002`)
+- **Super Administrator:** `super.admin@universitas.ac.id`
+- **Kepala Perpustakaan:** `kepala.perpus@universitas.ac.id`
+- **Mahasiswa:** `ahmad.fauzi@mahasiswa.ac.id` (TI) atau `siti.nurhaliza@mahasiswa.ac.id` (SI)
 
 ---
 
-## 8. Panduan Instalasi & Menjalankan Proyek
+## 8. Panduan Instalasi & Konfigurasi
 
 ### Prasyarat Sistem
-- PHP versi 8.3 atau lebih tinggi
-- Composer versi 2.x
-- Basis Data MySQL atau PostgreSQL
-- Kunci API Google Gemini (untuk fitur Semantic Search)
+- PHP versi 8.3+
+- Composer 2.x
+- Basis Data (MySQL/PostgreSQL/SQLite)
 
-### Langkah Pemasangan Backend
+### Langkah Pemasangan
+1. Kloning repositori dan pasang dependensi:
+   ```bash
+   composer install
+   ```
+2. Siapkan lingkungan:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+3. Jalankan migrasi & seeder:
+   ```bash
+   php artisan migrate --seed
+   ```
+4. Jalankan server:
+   ```bash
+   php artisan serve
+   ```
 
-1. Kloning repositori dan masuk ke direktori proyek:
-```bash
-git clone https://github.com/username/repository-perpustakaan.git
-cd repository-perpustakaan
-```
-
-2. Pasang dependensi PHP:
-```bash
-composer install
-```
-
-3. Siapkan berkas konfigurasi lingkungan:
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-
-4. Konfigurasikan koneksi basis data dan kunci AI pada berkas `.env`:
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=repository_perpustakaan
-DB_USERNAME=root
-DB_PASSWORD=
-
-GEMINI_API_KEY=kunci_api_gemini_anda
-```
-
-5. Jalankan migrasi basis data beserta data awal (seeder):
-```bash
-php artisan migrate --seed
-```
-
-6. Buat tautan simbolis ke folder penyimpanan berkas publik:
-```bash
-php artisan storage:link
-```
-
-7. Jalankan server pengembangan backend:
-```bash
-php artisan serve
-```
-Backend API akan berjalan pada `http://localhost:8000`.
+### Konfigurasi AI
+Setelah masuk sebagai **Super Administrator**, buka menu Pengaturan AI pada dashboard (atau gunakan endpoint `/api/settings`) untuk mengatur:
+- **Base URL:** URL API provider (contoh: `https://generativelanguage.googleapis.com/v1beta/` atau `http://localhost:11434/v1`)
+- **API Key:** Kunci API Anda
+- **Text Model:** Model untuk pemrosesan teks (contoh: `gemini-2.0-flash`)
+- **Embedding Model:** Model untuk ekstraksi vektor (contoh: `text-embedding-004`)
+- **Dimensions:** Dimensi vektor (contoh: `768` atau `1536`)
 
 ---
 
 ## 9. Pengujian & Standarisasi Kode
 
-- Menjalankan pengujian otomatis fitur dan otorisasi dengan Pest:
-```bash
-php artisan test --compact
-```
-
-- Memeriksa dan merapikan format kode dengan Laravel Pint:
-```bash
-vendor/bin/pint --format agent
-```
-
----
-
-## 10. Lisensi
-
-Proyek ini dikembangkan untuk tujuan portofolio dan berlisensi di bawah [MIT License](LICENSE).
+- Menjalankan pengujian otomatis: `php artisan test --compact`
+- Merapikan format kode: `vendor/bin/pint --format agent`
