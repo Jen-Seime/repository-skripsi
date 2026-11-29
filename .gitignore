@@ -8,7 +8,6 @@
 /.codex
 /.cursor/
 /.idea
-/.nova
 /.phpunit.cache
 /.vscode
 /.zed
@@ -25,4 +24,10 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-*.md
+
+
+# AI Agent Instructions
+CLAUDE.md
+AGENTS.md
+**/CLAUDE.md
+**/AGENTS.md
