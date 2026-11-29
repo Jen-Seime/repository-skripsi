@@ -5,6 +5,7 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+/folderMd/
 /.codex
 /.cursor/
 /.idea
@@ -26,8 +27,3 @@ Homestead.yaml
 Thumbs.db
 
 
-# AI Agent Instructions
-CLAUDE.md
-AGENTS.md
-**/CLAUDE.md
-**/AGENTS.md
